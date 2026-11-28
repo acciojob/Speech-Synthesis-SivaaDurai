@@ -43,10 +43,9 @@ function stop() {
 }
 
 function setOption() {
-  speechSynthesis.cancel();
-  speak();
+  msg.rate = document.querySelector('[name="rate"]').value;
+  msg.pitch = document.querySelector('[name="pitch"]').value;
 }
-
 
 speechSynthesis.addEventListener("voiceschanged", populateVoices);
 
@@ -60,8 +59,7 @@ stopButton.addEventListener("click", stop);
 
 
 options.forEach(option => {
-  option.addEventListener("change", setOption);
+  option.addEventListener("input", setOption);
 });
-
 
 voicesDropdown.addEventListener("change", setOption);
