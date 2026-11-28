@@ -3,46 +3,38 @@ function populateVoices() {
   voices = speechSynthesis.getVoices();
 
   voicesDropdown.innerHTML = voices
-    .filter(voice => voice.lang.includes('en'))
     .map(voice => {
       return `<option value="${voice.name}">
         ${voice.name} (${voice.lang})
       </option>`;
     })
-    .join('');
+    .join("");
 }
 
-function setOption() {
-  msg.rate = parseFloat(rate.value);
-  msg.pitch = parseFloat(pitch.value);
-}
+// Select voice
+function setVoice() {
+  msg.voice = voices.find(
+    voice => voice.name === voicesDropdown.value
+  );
 
+  speak();
+}
 
 function speak() {
   speechSynthesis.cancel();
 
-  if (textInput.value.trim() === '') {
-    alert('Please enter some text!');
-    return;
-  }
+  msg.text = textInput.value;
 
-  if (voices.length === 0) {
-    alert('No voices available!');
-    return;
-  }
+  msg.rate = parseFloat(rate.value);
+  msg.pitch = parseFloat(pitch.value);
 
   msg.voice = voices.find(
     voice => voice.name === voicesDropdown.value
   );
 
-
-  msg.rate = parseFloat(rate.value);
-  msg.pitch = parseFloat(pitch.value);
-
-  
-  msg.text = textInput.value;
-
-  speechSynthesis.speak(msg);
+  if (msg.text.trim() !== "") {
+    speechSynthesis.speak(msg);
+  }
 }
 
 
@@ -50,13 +42,32 @@ function stop() {
   speechSynthesis.cancel();
 }
 
-speechSynthesis.addEventListener('voiceschanged', populateVoices);
+function setOption() {
+  const wasSpeaking = speechSynthesis.speaking;
+
+  msg[this.name] = parseFloat(this.value);
+
+  if (wasSpeaking) {
+    speechSynthesis.cancel();
+
+    msg.text = textInput.value;
+
+    speechSynthesis.speak(msg);
+  }
+}
+
+
+speechSynthesis.addEventListener(
+  "voiceschanged",
+  populateVoices
+);
+
 populateVoices();
 
-speakButton.addEventListener('click', speak);
-stopButton.addEventListener('click', stop);
+speakButton.addEventListener("click", speak);
+stopButton.addEventListener("click", stop);
 
-rate.addEventListener('input', setOption);
-pitch.addEventListener('input', setOption);
+voicesDropdown.addEventListener("change", setVoice);
 
-voicesDropdown.addEventListener('change', speak);
+rate.addEventListener("input", setOption);
+pitch.addEventListener("input", setOption);
