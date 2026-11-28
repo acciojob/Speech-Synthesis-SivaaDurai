@@ -1,30 +1,33 @@
-// Your script here.
 
 function populateVoices() {
   voices = speechSynthesis.getVoices();
 
   voicesDropdown.innerHTML = voices
-    .filter(voice => voice.lang.includes("en"))
+    .filter(voice => voice.lang.includes('en'))
     .map(voice => {
       return `<option value="${voice.name}">
         ${voice.name} (${voice.lang})
       </option>`;
     })
-    .join("");
+    .join('');
 }
 
-function speak() {
-  if (speechSynthesis.speaking) {
-    speechSynthesis.cancel();
-  }
+function setOption() {
+  msg.rate = parseFloat(rate.value);
+  msg.pitch = parseFloat(pitch.value);
+}
 
-  if (voices.length === 0) {
-    alert("No voices available!");
+
+function speak() {
+  speechSynthesis.cancel();
+
+  if (textInput.value.trim() === '') {
+    alert('Please enter some text!');
     return;
   }
 
-  if (msg.text.trim() === "") {
-    alert("Please enter some text!");
+  if (voices.length === 0) {
+    alert('No voices available!');
     return;
   }
 
@@ -32,34 +35,28 @@ function speak() {
     voice => voice.name === voicesDropdown.value
   );
 
-  msg.rate = document.querySelector('[name="rate"]').value;
-  msg.pitch = document.querySelector('[name="pitch"]').value;
+
+  msg.rate = parseFloat(rate.value);
+  msg.pitch = parseFloat(pitch.value);
+
+  
+  msg.text = textInput.value;
 
   speechSynthesis.speak(msg);
 }
+
 
 function stop() {
   speechSynthesis.cancel();
 }
 
-function setOption() {
-  msg.rate = document.querySelector('[name="rate"]').value;
-  msg.pitch = document.querySelector('[name="pitch"]').value;
-}
-
-speechSynthesis.addEventListener("voiceschanged", populateVoices);
-
+speechSynthesis.addEventListener('voiceschanged', populateVoices);
 populateVoices();
 
+speakButton.addEventListener('click', speak);
+stopButton.addEventListener('click', stop);
 
-speakButton.addEventListener("click", speak);
+rate.addEventListener('input', setOption);
+pitch.addEventListener('input', setOption);
 
-
-stopButton.addEventListener("click", stop);
-
-
-options.forEach(option => {
-  option.addEventListener("input", setOption);
-});
-
-voicesDropdown.addEventListener("change", setOption);
+voicesDropdown.addEventListener('change', speak);
