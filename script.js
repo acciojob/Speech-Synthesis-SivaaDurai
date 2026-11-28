@@ -1,8 +1,23 @@
 
+let msg;
+let voices = [];
+let currentText = "";
+let currentCharIndex = 0;
+let isSpeaking = false;
+
+const voicesDropdown = document.querySelector("#voices");
+const rate = document.querySelector('[name="rate"]');
+const pitch = document.querySelector('[name="pitch"]');
+const textInput = document.querySelector('[name="text"]');
+const speakButton = document.querySelector("#speak");
+const stopButton = document.querySelector("#stop");
+
+// Load available voices
 function populateVoices() {
   voices = speechSynthesis.getVoices();
 
   voicesDropdown.innerHTML = voices
+    .filter(voice => voice.lang.includes("en"))
     .map(voice => {
       return `<option value="${voice.name}">
         ${voice.name} (${voice.lang})
@@ -11,54 +26,92 @@ function populateVoices() {
     .join("");
 }
 
-// Select voice
-function setVoice() {
+// Create and speak an utterance
+function speak(startIndex = 0) {
+  if (startIndex === 0) {
+    currentText = textInput.value.trim();
+    currentCharIndex = 0;
+  }
+
+  if (currentText === "") {
+    alert("Please enter some text!");
+    return;
+  }
+
+  if (voices.length === 0) {
+    alert("No voices available!");
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  msg = new SpeechSynthesisUtterance(
+    currentText.substring(startIndex)
+  );
+
+  // Apply selected voice
   msg.voice = voices.find(
     voice => voice.name === voicesDropdown.value
   );
 
-  speak();
-}
-
-// Speak text
-function speak() {
-  speechSynthesis.cancel();
-
-  msg.text = textInput.value;
-
+  // Apply current rate and pitch
   msg.rate = parseFloat(rate.value);
   msg.pitch = parseFloat(pitch.value);
 
-  msg.voice = voices.find(
-    voice => voice.name === voicesDropdown.value
-  );
+  // Track current speech position
+  msg.onboundary = function(event) {
+    currentCharIndex = startIndex + event.charIndex;
+  };
 
-  if (msg.text.trim() !== "") {
-    speechSynthesis.speak(msg);
-  }
+  msg.onend = function() {
+    isSpeaking = false;
+  };
+
+  msg.onerror = function() {
+    isSpeaking = false;
+  };
+
+  isSpeaking = true;
+
+  speechSynthesis.speak(msg);
 }
 
 // Stop speech
 function stop() {
   speechSynthesis.cancel();
+  isSpeaking = false;
+  currentCharIndex = 0;
 }
 
 // Update rate and pitch dynamically
 function setOption() {
-  const wasSpeaking = speechSynthesis.speaking;
+  const newRate = parseFloat(rate.value);
+  const newPitch = parseFloat(pitch.value);
 
-  msg[this.name] = parseFloat(this.value);
+  if (msg) {
+    msg.rate = newRate;
+    msg.pitch = newPitch;
+  }
 
-  if (wasSpeaking) {
+  // Restart from the current position
+  // with the updated settings
+  if (isSpeaking && speechSynthesis.speaking) {
+    const position = currentCharIndex;
+
     speechSynthesis.cancel();
 
-    msg.text = textInput.value;
-
-    speechSynthesis.speak(msg);
+    speak(position);
   }
 }
 
-// Load voices
+// Change voice dynamically
+function changeVoice() {
+  if (isSpeaking) {
+    speak(currentCharIndex);
+  }
+}
+
+// Load voices when available
 speechSynthesis.addEventListener(
   "voiceschanged",
   populateVoices
@@ -66,11 +119,19 @@ speechSynthesis.addEventListener(
 
 populateVoices();
 
-// Event listeners
-speakButton.addEventListener("click", speak);
+// Speak button
+speakButton.addEventListener("click", () => {
+  speak();
+});
+
+// Stop button
 stopButton.addEventListener("click", stop);
 
-voicesDropdown.addEventListener("change", setVoice);
-
+// Rate slider
 rate.addEventListener("input", setOption);
+
+// Pitch slider
 pitch.addEventListener("input", setOption);
+
+// Voice dropdown
+voicesDropdown.addEventListener("change", changeVoice);
