@@ -2,7 +2,7 @@
 function populateVoices() {
   voices = speechSynthesis.getVoices();
 
-  // Clear existing options
+  
   voicesDropdown.innerHTML = "";
 
   if (voices.length === 0) {
@@ -13,7 +13,7 @@ function populateVoices() {
     return;
   }
 
-  // Add all available voices
+
   voices.forEach(voice => {
     const option = document.createElement("option");
 
@@ -23,14 +23,14 @@ function populateVoices() {
     voicesDropdown.appendChild(option);
   });
 
-  // Select first voice by default
+  
   if (voices.length > 0) {
     voicesDropdown.value = voices[0].name;
     msg.voice = voices[0];
   }
 }
 
-// Speak text
+
 function speak() {
   speechSynthesis.cancel();
 
@@ -55,12 +55,12 @@ function speak() {
   speechSynthesis.speak(msg);
 }
 
-// Stop speech
+
 function stop() {
   speechSynthesis.cancel();
 }
 
-// Change voice
+
 function setVoice() {
   const selectedVoice = voices.find(
     voice => voice.name === voicesDropdown.value
